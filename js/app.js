@@ -8,9 +8,9 @@ if(cv&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
  const ctx=cv.getContext('2d');let W,H,ps=[];
  const size=()=>{W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight};
  size();addEventListener('resize',size);
- for(let i=0;i<70;i++)ps.push({x:Math.random(),y:Math.random(),r:Math.random()*2.2+.6,s:Math.random()*.35+.08,o:Math.random()*.7+.2});
+ for(let i=0;i<110;i++)ps.push({x:Math.random(),y:Math.random(),r:Math.random()*2.6+.6,s:Math.random()*.4+.08,o:Math.random()*.75+.2,g:Math.random()<.55});
  (function tick(){ctx.clearRect(0,0,W,H);ps.forEach(p=>{p.y-=p.s/H*2;p.x+=Math.sin(p.y*9)*.0004;if(p.y<0){p.y=1;p.x=Math.random()}
-  ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.r,0,7);ctx.fillStyle=`rgba(182,240,156,${p.o})`;ctx.shadowColor='#b6f09c';ctx.shadowBlur=8;ctx.fill()});
+  ctx.beginPath();ctx.arc(p.x*W,p.y*H,p.r,0,7);ctx.fillStyle=p.g?`rgba(232,193,90,${p.o})`:`rgba(182,240,156,${p.o})`;ctx.shadowColor=p.g?'#e8c15a':'#b6f09c';ctx.shadowBlur=8;ctx.fill()});
   requestAnimationFrame(tick)})();
 }
 /* profile + game */
@@ -99,3 +99,36 @@ function checkContract(){
  out.innerHTML='<b style="color:var(--red)">Imitation warning.</b> $SOLOM0N has not launched. No official contract exists yet, so any address claiming official status is imitation.';
 }
 renderProfile();renderCase();
+/* v2 game HUD */
+(function(){
+ const cd=$('#countdown');
+ if(cd){const tick=()=>{const n=new Date(),end=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()+1);
+  let s=Math.max(0,Math.floor((end-n)/1000));const h=String(Math.floor(s/3600)).padStart(2,'0'),m=String(Math.floor(s%3600/60)).padStart(2,'0'),x=String(s%60).padStart(2,'0');
+  cd.textContent=h+':'+m+':'+x};tick();setInterval(tick,1000)}
+ const hud=$('#hudchip');const p0=load();
+ if(hud&&p0)hud.innerHTML='♛ <b>'+rankOf(p0.points)+'</b> · '+p0.points+' PTS';
+ const dk=$('#docket');
+ if(dk){const seed=hash('docket'+today());const idx=[...CASES.keys()];
+  for(let i=idx.length-1;i>0;i--){const j=(seed>>>(i%24))%(i+1);[idx[i],idx[j]]=[idx[j],idx[i]]}
+  dk.innerHTML=idx.slice(0,3).map((id,k)=>'<a class="sealed reveal in" href="/court" style="color:inherit"><span class="seal">0</span><p class="num">CASE 0'+(k+1)+' · SEALED</p><h3>'+CASES[id].t+'</h3><p>Two pleas. One wise. Seal breaks inside court →</p></a>').join('')}
+ const bg=$('#heroBg');
+ if(bg&&matchMedia('(pointer:fine)').matches){addEventListener('pointermove',e=>{
+  const x=(e.clientX/innerWidth-.5)*14,y=(e.clientY/innerHeight-.5)*10;
+  bg.style.translate=x+'px '+y+'px'},{passive:true})}
+ const _render=renderCase;
+ renderCase=function(){_render();const box=$('#casebox'),p=load();if(!box||!p)return;
+  const ids=dailyCases(p),done=ids.filter(id=>p.done[today()+':'+id]).length;
+  const num=box.querySelector('.num');
+  if(num&&done<3)num.insertAdjacentHTML('beforebegin','<div class="pips">'+[0,1,2].map(i=>'<i class="'+(i<done?'done':i===done?'now':'')+'"></i>').join('')+'</div>')};
+ const _judge=judge;
+ judge=function(id,choice){_judge(id,choice);
+  const stage=$('.court-stage');if(stage){stage.classList.remove('shake');void stage.offsetWidth;stage.classList.add('shake')}
+  const v=$('#verdict .verdict');if(v){const b=document.createElement('div');b.className='burst';
+   for(let i=0;i<26;i++){const s=document.createElement('i');if(i%2)s.className='g';
+    const a=Math.random()*Math.PI*2,d=70+Math.random()*150;
+    s.style.setProperty('--x',Math.cos(a)*d+'px');s.style.setProperty('--y',(Math.sin(a)*d-40)+'px');
+    b.appendChild(s)}v.appendChild(b);setTimeout(()=>b.remove(),1100)}
+  const hud2=$('#hudchip'),p=load();
+  if(hud2&&p)hud2.innerHTML='♛ <b>'+rankOf(p.points)+'</b> · '+p.points+' PTS'};
+ renderCase();
+})();
